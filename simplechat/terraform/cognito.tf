@@ -1,19 +1,19 @@
 # ------------------------------------------------------------
-# 認証：Amazon Cognito ユーザープール
+# المصادقة: مجموعة مستخدمي Amazon Cognito
 # ------------------------------------------------------------
 resource "aws_cognito_user_pool" "chatbot" {
   name = "${var.project_name}-user-pool"
 
-  # メールアドレスでサインインする
+  # استخدام عناوين البريد لتسجيل الدخول.
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
 
-  # 利用者自身のサインアップは許可しない。
-  # ユーザーは、下の aws_cognito_user で allowed_emails のアドレスだけを作る。
+  # تعطيل التسجيل الذاتي.
+  # إنشاء المستخدمين عبر aws_cognito_user للعناوين في allowed_emails فقط.
   admin_create_user_config {
     allow_admin_create_user_only = true
 
-    # 招待メール（仮パスワードの期限は既定の 7 日）
+    # بريد الدعوة (تنتهي كلمة المرور المؤقتة بعد سبعة أيام افتراضيًا)
     invite_message_template {
       email_subject = "simplechat: temporary password"
       email_message = "Your username is {username} and temporary password is {####}"
@@ -29,8 +29,8 @@ resource "aws_cognito_user_pool" "chatbot" {
     require_symbols   = false
   }
 
-  # メールアドレス（ユーザー名を兼ねる）を変えるときは、新しいアドレスの確認が済むまで
-  # 今のアドレスを使い続ける（確認していないアドレスでログインできないようにする）
+  # عند تغيير عنوان البريد المستخدم لتسجيل الدخول،
+  # يبقى العنوان القديم نشطًا حتى تأكيد العنوان الجديد.
   user_attribute_update_settings {
     attributes_require_verification_before_update = ["email"]
   }
@@ -61,10 +61,10 @@ resource "aws_cognito_user_pool" "chatbot" {
   }
 }
 
-# ログインできるユーザー（terraform.tfvars の allowed_emails）
-# 作成すると、Cognito がそのアドレスに仮パスワードを書いた招待メールを送る。
-# 初めてログインするときに、画面で新しいパスワードを決める。
-# パスワードは Terraform に渡さない（渡すと state に平文で残るため）。
+# المستخدمون المسموح لهم بتسجيل الدخول (allowed_emails في terraform.tfvars)
+# يرسل Cognito للمستخدم الجديد دعوة تتضمن كلمة مرور مؤقتة.
+# يحدد المستخدم كلمة مرور جديدة عند تسجيل الدخول لأول مرة.
+# عدم تمرير كلمات المرور إلى Terraform لأنها ستُحفظ كنص صريح في الحالة.
 resource "aws_cognito_user" "allowed" {
   count = length(var.allowed_emails)
 
@@ -82,23 +82,23 @@ resource "aws_cognito_user_pool_client" "chatbot" {
   name         = "${var.project_name}-client"
   user_pool_id = aws_cognito_user_pool.chatbot.id
 
-  generate_secret = false # ブラウザ（SPA）から使うためシークレットなし
+  generate_secret = false # عملاء المتصفح (SPA) لا يستخدمون سر عميل.
 
-  # 画面（Amplify）は SRP という方式でログインする。
-  # パスワードをそのまま送る方式（USER_PASSWORD_AUTH）は使わないので許可しない。
-  # Cognito のログイン画面（Hosted UI）と OAuth も使わないので設定しない。
+  # تسجّل الواجهة الدخول عبر Amplify وSRP.
+  # إبقاء المصادقة المباشرة بكلمة المرور (USER_PASSWORD_AUTH) معطّلة.
+  # لا تُستخدم واجهة Cognito المستضافة ولا OAuth.
   explicit_auth_flows = [
     "ALLOW_USER_SRP_AUTH",
     "ALLOW_REFRESH_TOKEN_AUTH",
   ]
   supported_identity_providers = ["COGNITO"]
 
-  # ログインに失敗したとき、「そのユーザーがいない」とは答えない。
-  # （どのメールアドレスが登録されているかを、外から調べられないようにする）
+  # عدم الكشف عن وجود المستخدم عند فشل تسجيل الدخول.
+  # يمنع ذلك الأطراف الخارجية من معرفة عناوين البريد المسجلة.
   prevent_user_existence_errors = "ENABLED"
 
-  # email はユーザープールの必須の属性なので、書き込みの許可から外せない。
-  # 変更されたときの扱いは、ユーザープールの user_attribute_update_settings で決める
+  # يتطلب Cognito السمة email. أبقها ضمن السمات القابلة للكتابة.
+  # تحدد user_attribute_update_settings كيفية تعديل السمة.
   read_attributes  = ["email", "email_verified", "name", "phone_number"]
   write_attributes = ["email", "name", "phone_number"]
 }

@@ -22,11 +22,11 @@
       "instructions_sha": "b922c00126d0",
       "tools_sha": "a56c8c139d05",
       "index_sha": "600d7a3633d8",
-      "embedding_model": "gemini-embedding-001 (768次元)",
+      "embedding_model": "gemini-embedding-001 (768 بُعدًا)",
       "rag_top_k": 5,
       "eval_set": "data/eval/lec08_regression.jsonl v1",
       "eval_set_sha": "c30b872a05e2",
-      "judge": "ルール判定（LLM 採点なし）"
+      "judge": "فحوص قائمة على قواعد (من دون نموذج للتقييم)"
     },
     "metrics": {
       "pass_rate": 1,

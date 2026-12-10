@@ -15,7 +15,7 @@ from app import retrieval as r
 
 def embedding_text(page: dict) -> str:
     """أضف المحاضرة والفصل والعنوان إلى نص الصفحة لتكوين نص الفهرسة."""
-    return (f"第{page['lecture']}回 {page['document_title']}\n{page['section']}\n"
+    return (f"المحاضرة {page['lecture']} {page['document_title']}\n{page['section']}\n"
             f"{page['title']}\n{page['content']}")
 
 

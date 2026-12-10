@@ -1,54 +1,54 @@
 output "aws_account_id" {
-  description = "デプロイ先の AWS アカウント ID（共有するときは必要に応じて伏せる）"
+  description = "معرّف حساب AWS للنشر (أخفه عند المشاركة حسب الحاجة)"
   value       = data.aws_caller_identity.current.account_id
 }
 
 output "aws_region" {
-  description = "デプロイ先のリージョン"
+  description = "منطقة النشر"
   value       = data.aws_region.current.region
 }
 
 output "cloudfront_url" {
-  description = "アプリの公開 URL（CloudFront）"
+  description = "عنوان التطبيق العام (CloudFront)"
   value       = "https://${aws_cloudfront_distribution.website.domain_name}"
 }
 
 output "api_gateway_url" {
-  description = "API Gateway のステージ URL"
+  description = "عنوان مرحلة API Gateway"
   value       = "${aws_api_gateway_stage.prod.invoke_url}/"
 }
 
 output "chat_api_endpoint" {
-  description = "画面から呼び出すチャット API の URL"
+  description = "عنوان API للدردشة الذي تستخدمه الواجهة"
   value       = local.chat_api_endpoint
 }
 
 output "model_id" {
-  description = "Lambda が呼び出す Bedrock のモデル ID"
+  description = "معرّف نموذج Bedrock الذي تستدعيه Lambda"
   value       = var.model_id
 }
 
 output "chat_lambda_function_name" {
-  description = "チャット用 Lambda の関数名（ログ確認・テスト用）"
+  description = "اسم دالة Lambda للدردشة لمراجعة السجلات والاختبار"
   value       = aws_lambda_function.chat.function_name
 }
 
 output "user_pool_id" {
-  description = "Cognito ユーザープール ID"
+  description = "معرّف مجموعة مستخدمي Cognito"
   value       = aws_cognito_user_pool.chatbot.id
 }
 
 output "user_pool_client_id" {
-  description = "Cognito ユーザープールクライアント ID"
+  description = "معرّف عميل مجموعة مستخدمي Cognito"
   value       = aws_cognito_user_pool_client.chatbot.id
 }
 
 output "website_bucket_name" {
-  description = "画面ファイルを置く S3 バケット名"
+  description = "اسم حاوي S3 لملفات الواجهة"
   value       = aws_s3_bucket.website.bucket
 }
 
 output "cloudfront_distribution_id" {
-  description = "CloudFront ディストリビューション ID（キャッシュ削除などに使う）"
+  description = "معرّف توزيع CloudFront لإبطال ذاكرة التخزين المؤقت وغيرها من العمليات"
   value       = aws_cloudfront_distribution.website.id
 }

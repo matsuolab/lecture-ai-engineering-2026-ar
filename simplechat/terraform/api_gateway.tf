@@ -1,13 +1,13 @@
 # ------------------------------------------------------------
-# API の入口：Amazon API Gateway（REST API）＋ Cognito 認証
-#   POST /chat  → Lambda（Cognito のトークンが必要）
-#   OPTIONS     → CORS のプリフライト応答（認証なし）
+# نقطة دخول API: ‏Amazon API Gateway ‏(REST API) مع مصادقة Cognito
+#   POST /chat → Lambda (يتطلب رمز Cognito)
+#   OPTIONS → رد فحص CORS المسبق (دون مصادقة)
 # ------------------------------------------------------------
 locals {
   cors_allow_headers = "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token"
   cors_allow_methods = "OPTIONS,GET,PUT,POST,DELETE,PATCH,HEAD"
 
-  # 画面（config.js）に渡すチャット API の URL
+  # عنوان API للدردشة الممرَّر إلى الواجهة عبر config.js
   chat_api_endpoint = "${aws_api_gateway_stage.prod.invoke_url}/${aws_api_gateway_resource.chat.path_part}"
 }
 
@@ -22,7 +22,7 @@ resource "aws_api_gateway_resource" "chat" {
   path_part   = "chat"
 }
 
-# Cognito ユーザープールのトークン（Authorization ヘッダー）を検証する
+# التحقق من رمز مجموعة مستخدمي Cognito في ترويسة Authorization.
 resource "aws_api_gateway_authorizer" "cognito" {
   name            = "${var.project_name}-cognito-authorizer"
   rest_api_id     = aws_api_gateway_rest_api.chatbot.id
@@ -44,12 +44,12 @@ resource "aws_api_gateway_integration" "chat_post" {
   rest_api_id             = aws_api_gateway_rest_api.chatbot.id
   resource_id             = aws_api_gateway_resource.chat.id
   http_method             = aws_api_gateway_method.chat_post.http_method
-  type                    = "AWS_PROXY" # リクエストをそのまま Lambda に渡す
+  type                    = "AWS_PROXY" # تمرير الطلب مباشرةً إلى Lambda.
   integration_http_method = "POST"
   uri                     = aws_lambda_function.chat.invoke_arn
 }
 
-# API Gateway から Lambda を呼び出す許可
+# السماح لـ API Gateway باستدعاء Lambda.
 resource "aws_lambda_permission" "api_gateway" {
   statement_id  = "AllowAPIGatewayInvoke"
   action        = "lambda:InvokeFunction"
@@ -58,7 +58,7 @@ resource "aws_lambda_permission" "api_gateway" {
   source_arn    = "${aws_api_gateway_rest_api.chatbot.execution_arn}/*/POST/chat"
 }
 
-# ---------- OPTIONS（CORS プリフライト）----------
+# ---------- OPTIONS (فحص CORS المسبق) ----------
 locals {
   cors_resources = {
     root = aws_api_gateway_rest_api.chatbot.root_resource_id
@@ -122,8 +122,8 @@ resource "aws_api_gateway_integration_response" "options" {
   depends_on = [aws_api_gateway_integration.options]
 }
 
-# 認証エラー（401/403）などを API Gateway が返すときにも CORS ヘッダーを付ける。
-# これがないと、ブラウザでは 401 ではなく「CORS エラー」として見えてしまう。
+# إضافة ترويسات CORS عندما يعيد API Gateway أخطاء المصادقة مثل 401 أو 403.
+# بذلك يعرض المتصفح رمز HTTP بدلًا من خطأ CORS.
 resource "aws_api_gateway_gateway_response" "cors" {
   for_each = toset(["DEFAULT_4XX", "DEFAULT_5XX"])
 
@@ -135,18 +135,18 @@ resource "aws_api_gateway_gateway_response" "cors" {
     "gatewayresponse.header.Access-Control-Allow-Headers" = "'${local.cors_allow_headers}'"
   }
 
-  # AWS の既定と同じ本文テンプレート（省略すると毎回差分が出るため明示する）
+  # تحديد قالب جسم الاستجابة الافتراضي لـ AWS صراحةً لتفادي الفروق المتكررة في الخطة.
   response_templates = {
     "application/json" = "{\"message\":$context.error.messageString}"
   }
 }
 
-# ---------- デプロイとステージ ----------
+# ---------- النشر والمرحلة ----------
 resource "aws_api_gateway_deployment" "chatbot" {
   rest_api_id = aws_api_gateway_rest_api.chatbot.id
 
-  # API の定義が変わったときに、新しいデプロイを作り直す
-  # （ここに並べた値のどれかが変わると、plan に deployment の置き換えが表示される）
+  # إنشاء نشر جديد عند تغيّر تعريف API.
+  # عند تغيير أي قيمة هنا، تُظهر الخطة استبدال النشر.
   triggers = {
     redeployment = sha1(jsonencode([
       aws_api_gateway_resource.chat.id,

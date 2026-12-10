@@ -7,9 +7,9 @@ import '@aws-amplify/ui-react/styles.css';
 import axios from 'axios';
 import './App.css';
 
-// 設定を読み込む関数
+// تحميل الإعدادات.
 const loadConfig = () => {
-  // ウィンドウオブジェクトから設定を取得
+  // قراءة الإعدادات من الكائن window.
   if (window.REACT_APP_CONFIG) {
     return {
       apiEndpoint: window.REACT_APP_CONFIG.apiEndpoint,
@@ -19,7 +19,7 @@ const loadConfig = () => {
     };
   }
 
-  // 環境変数から設定を取得（ローカル開発用。frontend/.env.local に VITE_ で始まる名前で書く）
+  // للتطوير المحلي، اضبط متغيرات VITE_ في frontend/.env.local.
   return {
     apiEndpoint: import.meta.env.VITE_API_ENDPOINT || 'YOUR_API_ENDPOINT',
     userPoolId: import.meta.env.VITE_USER_POOL_ID || 'YOUR_USER_POOL_ID',
@@ -28,10 +28,10 @@ const loadConfig = () => {
   };
 };
 
-// 設定を取得
+// الحصول على الإعدادات.
 const config = loadConfig();
 
-// Amplify設定（リージョンは userPoolId に含まれる）
+// إعداد Amplify. تتضمن قيمة userPoolId المنطقة.
 Amplify.configure({
   Auth: {
     Cognito: {
@@ -42,7 +42,7 @@ Amplify.configure({
   },
 });
 
-// ChatInterfaceコンポーネントの定義
+// تعريف مكوّن ChatInterface.
 function ChatInterface({ signOut, user }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -50,7 +50,7 @@ function ChatInterface({ signOut, user }) {
   const [error, setError] = useState(null);
   const messagesEndRef = useRef(null);
 
-  // メッセージが追加されたら自動スクロール
+  // التمرير تلقائيًا عند إضافة رسائل.
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
@@ -59,7 +59,7 @@ function ChatInterface({ signOut, user }) {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // チャットメッセージإرسال
+  // إرسال رسالة دردشة.
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!input.trim()) return;
@@ -71,7 +71,7 @@ function ChatInterface({ signOut, user }) {
     setError(null);
 
     try {
-      // 認証トークンを取得
+      // الحصول على رمز المصادقة.
       const { tokens } = await fetchAuthSession();
       const idToken = tokens?.idToken?.toString();
       if (!idToken) {
@@ -186,8 +186,8 @@ function ChatInterface({ signOut, user }) {
 
 function App() {
   return (
-    // サインアップは Cognito 側で禁止しているので、「Create Account」タブを出さない。
-    // ログインできるのは、terraform.tfvars の allowed_emails のアドレスだけ。
+    // إخفاء تبويب Create Account لأن Cognito يعطّل التسجيل الذاتي.
+    // يمكن تسجيل الدخول فقط بالعناوين المدرجة ضمن allowed_emails في terraform.tfvars.
     <Authenticator hideSignUp>
       {({ signOut, user }) => (
         <ChatInterface signOut={signOut} user={user} />

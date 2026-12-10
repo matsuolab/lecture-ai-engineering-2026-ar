@@ -1,5 +1,5 @@
-# Terraform 本体と provider（クラウドを操作するための接続部品）のバージョンを固定する。
-# 実際に使うバージョンは .terraform.lock.hcl に記録され、Git で共有する。
+# تثبيت إصدارات Terraform والمزوّدين الذين يستخدمهم لإدارة موارد السحابة.
+# تُسجَّل إصدارات المزوّدين المختارة في .terraform.lock.hcl وتُشارك عبر Git.
 terraform {
   required_version = ">= 1.10.0, < 2.0.0"
 
@@ -14,11 +14,11 @@ terraform {
     }
   }
 
-  # state（構成と実物の対応を記録するデータ）は、自分の AWS アカウントの
-  # S3 バケットに保存する。Codespace を削除しても state は失われない。
-  # バケット名などは backend.hcl に書き、次のように読み込む:
+  # تربط الحالة الإعداد بالموارد الفعلية وتُحفَظ
+  # في حاوي S3 بحساب AWS الخاص بك. ولا تُحذف عند حذف Codespace.
+  # حدّد الحاوي والقيم الأخرى في backend.hcl، ثم حمّله كما يلي:
   #   terraform init -backend-config=backend.hcl
-  # backend.hcl は scripts/setup-state-bucket.sh が作成する。
-  # use_lockfile = true により、S3 上のロックファイルで同時実行を防ぐ。
+  # ينشئ scripts/setup-state-bucket.sh ملف backend.hcl.
+  # يستخدم use_lockfile = true ملف قفل على S3 لمنع العمليات المتزامنة.
   backend "s3" {}
 }

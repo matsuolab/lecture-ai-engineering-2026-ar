@@ -1,17 +1,17 @@
 variable "aws_region" {
-  description = "デプロイ先の AWS المنطقة"
+  description = "منطقة AWS للنشر"
   type        = string
   default     = "us-east-1"
 }
 
 variable "allowed_account_ids" {
-  description = "適用を許可する حساب AWS ID のリスト。null の場合は制限しない"
+  description = "معرّفات حسابات AWS المسموح بالنشر فيها. القيمة null تلغي القيد."
   type        = list(string)
   default     = null
 }
 
 variable "allowed_emails" {
-  description = "ログインできるユーザーのメールアドレスのリスト。ここにないアドレスではサインアップもログインもできない"
+  description = "عناوين البريد المسموح لها بتسجيل الدخول. العناوين الأخرى لا يمكنها التسجيل أو تسجيل الدخول."
   type        = list(string)
 
   validation {
@@ -36,7 +36,7 @@ variable "allowed_emails" {
 }
 
 variable "project_name" {
-  description = "リソース名の接頭辞とタグに使うプロジェクト名（英小文字・数字・ハイフン）"
+  description = "اسم المشروع لبادئات أسماء الموارد ووسومها (أحرف ASCII صغيرة وأرقام وشرطات)"
   type        = string
   default     = "simplechat"
 
@@ -47,27 +47,27 @@ variable "project_name" {
 }
 
 variable "model_id" {
-  description = "Lambda から呼び出す Bedrock のモデル ID（推論プロファイル ID）"
+  description = "معرّف نموذج Bedrock الذي تستدعيه Lambda (معرّف ملف تعريف الاستدلال)"
   type        = string
   default     = "us.amazon.nova-lite-v1:0"
 }
 
-# 第 7 回の授業のための一時的な仕組み。最終課題などでは利用不可。
-# 共有のロールは宿題提出期限のあとに消える。
+# آلية مؤقتة للمحاضرة 07. لا تستخدمها في المشروع النهائي.
+# يُزال الدور المشترك بعد الموعد النهائي للواجب.
 variable "shared_bedrock_role_arn" {
-  description = "このアカウントで Bedrock がまだ使えないときに Lambda が使う、共有の Bedrock のロール（空にすると使わない）"
+  description = "دور Bedrock المشترك الذي تستخدمه Lambda إذا لم يتوفر Bedrock في هذا الحساب (اتركه فارغًا لتعطيله)"
   type        = string
   default     = "arn:aws:iam::801829805030:role/simplechat-shared-bedrock"
 }
 
 variable "lambda_timeout_seconds" {
-  description = "チャット用 Lambda のタイムアウト（秒）"
+  description = "مهلة دالة Lambda للدردشة بالثواني"
   type        = number
   default     = 30
 }
 
 variable "log_retention_days" {
-  description = "Lambda のログ（CloudWatch Logs）の保持日数"
+  description = "مدة الاحتفاظ بسجلات Lambda في CloudWatch Logs بالأيام"
   type        = number
   default     = 7
 }

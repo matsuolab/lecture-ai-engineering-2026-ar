@@ -2,44 +2,44 @@
 import json
 import os
 import boto3
-import re  # 正規表現モジュールをインポート
+import re  # استيراد وحدة التعبيرات النمطية.
 from datetime import datetime, timedelta, timezone
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
 
-# Lambda コンテキストからリージョンを抽出する関数
+# استخراج المنطقة من سياق Lambda.
 def extract_region_from_arn(arn):
-    # ARN 形式: arn:aws:lambda:region:account-id:function:function-name
+    # صيغة ARN: arn:aws:lambda:region:account-id:function:function-name
     match = re.search('arn:aws:lambda:([^:]+):', arn)
     if match:
         return match.group(1)
-    return "us-east-1"  # デフォルト値
+    return "us-east-1"  # المنطقة الافتراضية
 
-# グローバル変数としてクライアントを初期化（初期値）
+# تهيئة العميل العام قبل تشغيل المعالج.
 bedrock_client = None
 bedrock_region = None
 
-# モデルID
+# معرّف النموذج
 MODEL_ID = os.environ.get("MODEL_ID", "us.amazon.nova-lite-v1:0")
 
 # ------------------------------------------------------------
-# 共有の Bedrock への切り替え
-# 第 7 回の授業のための一時的な仕組み。最終課題などでは利用不可。
-# 共有のロールは宿題提出期限のあとに消える。
+# الرجوع إلى الوصول المشترك إلى Bedrock
+# آلية مؤقتة للمحاضرة 07. لا تستخدمها في المشروع النهائي.
+# يُزال الدور المشترك بعد الموعد النهائي للواجب.
 #
-# 自分のアカウントで Bedrock がまだ使えない（アカウントの確認中、または 1 日の
-# トークン数の枠が 0）ときだけ、運営のアカウントにある共有のロールを引き受けて、
-# そちらの Bedrock を呼ぶ。使えるのは Amazon Nova のモデルだけ。
+# إذا لم يتوفر Bedrock في حسابك (التحقق جارٍ أو حصة الرموز اليومية
+# صفر)، فتولَّ الدور المشترك في حساب فريق الدورة
+# واستدعِ Bedrock هناك. تتوفر نماذج Amazon Nova فقط.
 # ------------------------------------------------------------
 SHARED_BEDROCK_ROLE_ARN = os.environ.get("SHARED_BEDROCK_ROLE_ARN", "")
-use_shared_bedrock = False   # 一度切り替えたら、この Lambda が動いている間は共有のほうを使う
+use_shared_bedrock = False   # بعد التحويل، تواصل مثيلة Lambda هذه استخدام الوصول المشترك.
 shared_bedrock_client = None
 shared_bedrock_expiration = None
 
 
 def cannot_use_own_bedrock(error):
-    # 自分のアカウントの Bedrock が使えないことを表すエラーかどうか
+    # التحقق مما إذا كان الخطأ يدل على أن Bedrock غير متاح في هذا الحساب.
     if not isinstance(error, ClientError):
         return False
     code = error.response.get("Error", {}).get("Code", "")
@@ -49,8 +49,8 @@ def cannot_use_own_bedrock(error):
 
 
 def get_shared_bedrock_client():
-    # 共有のロールを引き受け、その一時的な認証情報で Bedrock のクライアントを作る。
-    # 認証情報は 1 時間で切れるので、残りが 5 分を切ったら作り直す
+    # تولّي الدور المشترك وإنشاء عميل Bedrock ببيانات اعتماده المؤقتة.
+    # تنتهي صلاحية بيانات الاعتماد بعد ساعة. جدّدها عندما يتبقى أقل من خمس دقائق.
     global shared_bedrock_client, shared_bedrock_expiration
     now = datetime.now(timezone.utc)
     if shared_bedrock_client is None or shared_bedrock_expiration - now < timedelta(minutes=5):
@@ -71,7 +71,7 @@ def get_shared_bedrock_client():
 
 
 def invoke_bedrock(**kwargs):
-    # まず自分のアカウントの Bedrock を呼び、使えないときだけ共有のほうに切り替える
+    # استدعاء Bedrock في حسابك أولًا. التحويل إلى الوصول المشترك عند عدم توفره فقط.
     global use_shared_bedrock
     if not use_shared_bedrock:
         try:
@@ -84,11 +84,11 @@ def invoke_bedrock(**kwargs):
             use_shared_bedrock = True
     return get_shared_bedrock_client().invoke_model(**kwargs)
 
-# 1 回のリクエストで受け付ける量の上限（Bedrock の料金が増えすぎないようにする）
-MAX_MESSAGE_CHARS = 4000     # 1 つのメッセージの文字数
-MAX_HISTORY_MESSAGES = 20    # モデルに送る会話の履歴の数（古いものから捨てる）
+# تقييد حجم الطلب للتحكم في تكاليف Bedrock.
+MAX_MESSAGE_CHARS = 4000     # عدد المحارف في الرسالة
+MAX_HISTORY_MESSAGES = 20    # رسائل السجل المرسلة إلى النموذج، مع إسقاط الأقدم أولًا
 
-# 画面に返す HTTP ヘッダー（CORS）
+# ترويسات استجابة HTTP للواجهة (CORS)
 RESPONSE_HEADERS = {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
@@ -97,7 +97,7 @@ RESPONSE_HEADERS = {
 }
 
 
-# リクエストの内容に誤りがあるときに使う例外（400 を返す）
+# استثناء للطلبات غير الصالحة (يعيد رمز HTTP 400).
 class BadRequest(Exception):
     pass
 
@@ -110,7 +110,7 @@ def make_response(status_code, body):
     }
 
 
-# リクエストボディを確かめ、メッセージと会話履歴を取り出す
+# التحقق من جسم الطلب واستخراج الرسالة وسجل المحادثة.
 def parse_request(event):
     try:
         body = json.loads(event.get('body') or '')
@@ -135,8 +135,8 @@ def parse_request(event):
                 or len(msg["content"]) > MAX_MESSAGE_CHARS):
             raise BadRequest("conversationHistory has an invalid message")
 
-    # 新しいほうから MAX_HISTORY_MESSAGES 件だけ使う。
-    # 会話はユーザーの発言から始める必要があるので、先頭の assistant は捨てる
+    # الاحتفاظ بآخر MAX_HISTORY_MESSAGES رسالة فقط.
+    # يجب أن تبدأ المحادثة برسالة من المستخدم، لذا احذف رسائل المساعد في بدايتها.
     history = conversation_history[-MAX_HISTORY_MESSAGES:]
     while history and history[0]["role"] != "user":
         history = history[1:]
@@ -146,35 +146,35 @@ def parse_request(event):
 
 def lambda_handler(event, context):
     try:
-        # コンテキストから実行リージョンを取得し、クライアントを初期化
+        # قراءة منطقة التنفيذ من السياق وتهيئة العميل.
         global bedrock_client, bedrock_region
         if bedrock_client is None:
             bedrock_region = extract_region_from_arn(context.invoked_function_arn)
-            # 再試行は 1 回まで（共有の Bedrock に切り替えるまでに、長く待たせないため）
+            # إعادة المحاولة مرة واحدة على الأكثر لتفادي تأخير التحويل إلى الحساب المشترك.
             bedrock_client = boto3.client('bedrock-runtime', region_name=bedrock_region,
                                           config=Config(retries={"mode": "standard", "max_attempts": 2}))
             print(f"Initialized Bedrock client in region: {bedrock_region}")
 
-        # event には、ログインのトークン（Authorization ヘッダー）やメールアドレスが
-        # 含まれるため、ログにはそのまま書かない
+        # قد يحتوي الحدث على رموز مصادقة في Authorization وعناوين بريد،
+        # لذا تجنّب تسجيل الحدث بصيغته الخام.
 
-        # リクエストボディの解析
+        # تحليل جسم الطلب.
         message, conversation_history = parse_request(event)
 
         print("Processing message:", message)
         print("Using model:", MODEL_ID)
 
-        # 会話履歴を使用
+        # استخدام سجل المحادثة.
         messages = conversation_history.copy()
 
-        # ユーザーメッセージを追加
+        # إلحاق رسالة المستخدم.
         messages.append({
             "role": "user",
             "content": message
         })
 
-        # Nova Liteモデル用のリクエストペイロードを構築
-        # 会話履歴を含める
+        # إنشاء حمولة الطلب لنموذج Nova Lite.
+        # تضمين سجل المحادثة.
         bedrock_messages = []
         for msg in messages:
             if msg["role"] == "user":
@@ -188,7 +188,7 @@ def lambda_handler(event, context):
                     "content": [{"text": msg["content"]}]
                 })
 
-        # invoke_model用のリクエストペイロード
+        # حمولة طلب invoke_model
         request_payload = {
             "messages": bedrock_messages,
             "inferenceConfig": {
@@ -199,34 +199,34 @@ def lambda_handler(event, context):
             }
         }
 
-        # ensure_ascii=False：日本語を \uXXXX ではなく、読める文字のままログに書く
+        # استخدام ensure_ascii=False للإبقاء على Unicode مقروءًا دون تسلسلات إفلات.
         print("Calling Bedrock invoke_model API with payload:", json.dumps(request_payload, ensure_ascii=False))
 
-        # invoke_model APIを呼び出し（自分のアカウントで使えないときは、共有の Bedrock を使う）
+        # استدعاء invoke_model عبر Bedrock المشترك إذا لم يتوفر في هذا الحساب.
         response = invoke_bedrock(
             modelId=MODEL_ID,
             body=json.dumps(request_payload),
             contentType="application/json"
         )
 
-        # レスポンスを解析
+        # تحليل الاستجابة.
         response_body = json.loads(response['body'].read())
         print("Bedrock response:", json.dumps(response_body, default=str, ensure_ascii=False))
 
-        # 応答の検証
+        # التحقق من الاستجابة.
         if not response_body.get('output') or not response_body['output'].get('message') or not response_body['output']['message'].get('content'):
             raise Exception("No response content from the model")
 
-        # アシスタントの応答を取得
+        # قراءة رد المساعد.
         assistant_response = response_body['output']['message']['content'][0]['text']
 
-        # アシスタントの応答を会話履歴に追加
+        # إلحاق رد المساعد بالسجل.
         messages.append({
             "role": "assistant",
             "content": assistant_response
         })
 
-        # 成功レスポンスの返却
+        # إرجاع استجابة نجاح.
         return make_response(200, {
             "success": True,
             "response": assistant_response,
@@ -241,7 +241,7 @@ def lambda_handler(event, context):
         })
 
     except Exception as error:
-        # 詳しい内容はログにだけ書く（ロールの ARN などを画面に返さない）
+        # حصر تفاصيل التشخيص في السجلات، بما فيها معرّفات ARN للأدوار.
         print("Error:", str(error))
         return make_response(500, {
             "success": False,

@@ -1,22 +1,22 @@
-# このファイルを terraform.tfvars にコピーして値を変更する:
+# انسخ هذا الملف إلى terraform.tfvars واضبط القيم الخاصة بك.
 #   cp terraform.tfvars.example terraform.tfvars
-# terraform.tfvars は自動で読み込まれる（.gitignore で Git 管理から除外済み）。
+# يحمّل Terraform ملف terraform.tfvars تلقائيًا، ويتجاهله Git.
 
-# デプロイ先のリージョン
+# منطقة النشر
 aws_region = "us-east-1"
 
-# 想定外のアカウントへ適用しないよう、自分の AWS アカウント ID を指定する（推奨）
-# 確認方法: aws sts get-caller-identity --query Account --output text
+# حدّد معرّف حساب AWS الخاص بك لتجنّب النشر في حساب آخر (موصى به).
+# للتحقق: aws sts get-caller-identity --query Account --output text
 # allowed_account_ids = ["123456789012"]
 
-# ログインできるユーザーのメールアドレス（必須）。自分のメールアドレスに書き換える
-# apply すると、このアドレスに仮パスワードを書いた招待メールが届く。
-# ここにないアドレスでは、サインアップもログインもできない
+# عناوين البريد لتسجيل الدخول (مطلوبة). استبدل عنوان المثال بعنوانك.
+# عند تطبيق الخطة، يرسل Cognito إلى العنوان دعوة تتضمن كلمة مرور مؤقتة.
+# لا يمكن التسجيل أو تسجيل الدخول بعنوان غير وارد في القائمة.
 allowed_emails = ["you@example.com"]
 
-# リソース名の接頭辞（同じアカウントに複数デプロイする場合は変える）
+# بادئة أسماء الموارد. استخدم بادئة مختلفة لنشر آخر في الحساب نفسه.
 project_name = "simplechat"
 
-# 呼び出す Bedrock のモデル
+# نموذج Bedrock المراد استدعاؤه
 model_id = "us.amazon.nova-lite-v1:0"
 # model_id = "us.amazon.nova-micro-v1:0"

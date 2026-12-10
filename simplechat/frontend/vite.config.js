@@ -4,9 +4,9 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   build: {
-    // Terraform（terraform/frontend_upload.tf）が frontend/build をアップロードする
+    // يرفع Terraform مجلد frontend/build عبر terraform/frontend_upload.tf.
     outDir: 'build',
-    // Amplify の画面部品を含むため、JS は 1 ファイルで約 800 kB になる。警告を出さないようにする
+    // يبلغ حجم حزمة JS نحو 800 كيلوبايت بسبب مكوّنات Amplify. إخفاء تحذير الحجم.
     chunkSizeWarningLimit: 1000,
   },
 });
